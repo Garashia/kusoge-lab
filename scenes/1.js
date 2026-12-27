@@ -70,7 +70,7 @@ scene('save-reset', { goal: 'セーブして 魔王を倒せ！', a: 'けって�
   };
 });
 
-scene('save-corruption', { goal: 'ぶじに セーブしろ！', a: 'けってい', b: '電源を切る', demo: 'A w420 A*6/50', shot: '300' }, g => {
+scene('save-corruption', { goal: 'ぶじに セーブしろ！', a: 'けってい', b: '電源を切る', demo: 'A w420 A*6/50', shot: 100 }, g => {
   let mode = 'menu', pct = 0, cat = -60; g.bgm('town');
   const dead = 'データが こわれています';
   g.draw = () => {

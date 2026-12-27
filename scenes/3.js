@@ -151,7 +151,7 @@ scene('lost-input', { goal: 'ハードルを とべ！', a: 'ジャンプ', demo
   return function* () { };
 });
 
-scene('remap-gap', { goal: '剣を 売るな！', a: 'キャンセル', b: 'けってい', demo: 'B w70 B w90 A', shot: 130 }, g => {
+scene('remap-gap', { goal: '剣を 売るな！', a: 'キャンセル', b: 'けってい', demo: 'B w70 B w90 A', shot: '300' }, g => {
   let mode = 'config', sold = 0, sx = 160; g.bgm('shop'); const shop = put(room('#', 'w'), 5, 5, 'XXXXXXXXXX');
   g.draw = () => {
     if (mode === 'config') { g.rect(0, 0, W, H, '#101a38'); g.text('キーコンフィグ', 160, 20, { size: LG, align: 'center' }); g.win(40, 60, 240, 96); g.text('けってい　：', 60, 76); g.text('Ｂ', 210, 76, { color: '#ffe35a' }); g.text('キャンセル：', 60, 104); g.text('Ａ', 210, 104, { color: '#ffe35a' }); g.text('（あなたの設定）', 160, 132, { size: SM, align: 'center', color: '#9ac0ff' }); g.text('Ｂ：この設定で はじめる', 160, 180, { align: 'center' }); return; }
