@@ -17,6 +17,6 @@ def doc(title,path,body):
 (root/'index.html').write_text(doc('クソゲー観測研究所','', '<main id="app" data-root="./"></main>'))
 for r in rows:
  p=root/'lab'/r['slug'];p.mkdir(parents=True,exist_ok=True)
- (p/'index.html').write_text(doc(r['title'],'../../',f'<main id="app" data-root="../../" data-case="{r["id"]}"></main><script src="../../assets/game.js" defer></script>'))
+ (p/'index.html').write_text(doc(r['title'],'../../',f'<main id="app" data-root="../../" data-case="{r["id"]}"></main><script src="../../assets/game.js?v=2" defer></script>'))
 (root/'.nojekyll').write_text('')
 print('built',len(rows),'pages')
