@@ -13,10 +13,10 @@ for line in raw.splitlines():
   rows.append(row)
 (root/'assets/data.js').write_text('window.CATALOG='+json.dumps(rows,ensure_ascii=False,separators=(',',':'))+';\nwindow.CATEGORIES='+json.dumps(cats,ensure_ascii=False)+';')
 def doc(title,path,body):
- return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151b"><title>{html.escape(title)} | KUSOGE LAB</title><link rel="stylesheet" href="{path}assets/style.css"></head><body>{body}<script src="{path}assets/data.js"></script><script src="{path}assets/site.js"></script></body></html>'''
+ return f'''<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10151b"><title>{html.escape(title)} | KUSOGE LAB</title><link rel="stylesheet" href="{path}assets/style.css?v=3"></head><body>{body}<script src="{path}assets/data.js"></script><script src="{path}assets/site.js?v=3"></script></body></html>'''
 (root/'index.html').write_text(doc('クソゲー観測研究所','', '<main id="app" data-root="./"></main>'))
 for r in rows:
  p=root/'lab'/r['slug'];p.mkdir(parents=True,exist_ok=True)
- (p/'index.html').write_text(doc(r['title'],'../../',f'<main id="app" data-root="../../" data-case="{r["id"]}"></main><script src="../../assets/game.js?v=2" defer></script>'))
+ (p/'index.html').write_text(doc(r['title'],'../../',f'<main id="app" data-root="../../" data-case="{r["id"]}"></main><script src="../../assets/controls.js?v=3" defer></script><script src="../../assets/game.js?v=3" defer></script>'))
 (root/'.nojekyll').write_text('')
 print('built',len(rows),'pages')

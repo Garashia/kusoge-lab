@@ -37,13 +37,19 @@ if(gl){
 const label={1:'端末を起動',2:'ドアを開く',3:'処理を実行',4:'取得 → 保存 → 再開',5:'保存中に中断',6:'スイッチを押す',10:'パッチを適用',11:'床の継ぎ目へ移動',12:'出口へ進む',13:'高速で壁へ突進',14:'敵の攻撃を受ける',15:'近距離攻撃',17:'段差へ乗る',21:'移動入力を送る',22:'狭い通路へ入る',23:'視点を切替',24:'急停止',31:'敵を攻撃',32:'魔法を使う',34:'抽選する',39:'未知の扉を選ぶ',41:'障害物を設置',42:'護衛開始',44:'NPCを呼ぶ',45:'目的地へ行く',51:'メニューを切替',52:'回復メニューへ進む',59:'レースを完了',61:'描画負荷を切替',62:'FPSを切替',63:'スタッターを開始',67:'サーバー補正を受ける',71:'公開ビルドに切替',74:'処理順を入替',78:'例外経路をテスト'};
 $('action').textContent=label[id]||'実験操作';
 let fault=true,debug=false,keys=new Set(),s,seed=42,fps=0,frames=0,lastFrame=0,rafTime=0,acc=0,fpsTime=0,lastUpdate=0,lastLog=0;
+const controls = window.createMoveControls({
+  onModeChange(mode) {
+    keys.clear();
+    log(mode === 'stick' ? 'INPUT / STICK' : 'INPUT / D-PAD');
+  }
+});
 function log(text){let line='['+String(s.tick).padStart(5,'0')+'] '+text;logBox.textContent=(logBox.textContent+line+'\n').split('\n').slice(-24).join('\n');logBox.scrollTop=logBox.scrollHeight;}
 function say(text){s.msg=text;$('message').textContent=text;}
 function ext(text,bad=false){$('external').textContent='外部監視：'+text;$('external').classList.toggle('fault',bad);$('indicator').innerHTML='<i class="dot '+(bad?'fault':'')+'"></i>GAME INSTANCE';}
 function overlay(title,sub){$('overlay').innerHTML='<div><strong>'+title+'</strong><small>'+sub+'</small></div>';$('overlay').classList.add('show')}
 function clearOverlay(){$('overlay').classList.remove('show');$('overlay').textContent=''}
 function reset(){
- seed=42;keys.clear();s={tick:0,x:-4,y:0,z:2,vx:0,vz:0,vy:0,hp:100,enemyHP:60,coins:0,level:1,items:0,step:0,state:'READY',count:0,active:false,loaded:false,frozen:false,lastPing:performance.now(),queue:[],targetFps:60,cam:0,npcX:3,npcZ:2,goal:false,save:null,progress:0,menu:0,patch:false,framePhase:0,totalMoved:0,tests:0,msg:'',startTick:0};
+ seed=42;keys.clear();controls.clear();s={tick:0,x:-4,y:0,z:2,vx:0,vz:0,vy:0,hp:100,enemyHP:60,coins:0,level:1,items:0,step:0,state:'READY',count:0,active:false,loaded:false,frozen:false,lastPing:performance.now(),queue:[],targetFps:60,cam:0,npcX:3,npcZ:2,goal:false,save:null,progress:0,menu:0,patch:false,framePhase:0,totalMoved:0,tests:0,msg:'',startTick:0};
  if(id===31)s.enemyHP=fault?600:60;
  if(id===15){s.x=0;s.z=1}
  if(id===14){s.x=-3;s.z=1}
@@ -76,7 +82,7 @@ function action(){
  case 23:s.cam=1-s.cam;say(fault?'カメラ方向反転、入力軸も反転':'カメラ切替、移動方向の基準は維持');break;
  case 24:s.vx=4;s.vz=0;s.x=1;say(fault?'離した後も摩擦が弱く滑走':'減速して停止');break;
  case 31:s.enemyHP=Math.max(0,s.enemyHP-15);say('敵HP '+s.enemyHP+' / '+(fault?600:60));break;
- case 32:s.enemyHP=Math.max(0,s.enemyHP-(fault?1:15));say(fault?'魔法1ダメージ・通常攻撃20（矢印ではなく下の比較ボタン）':'魔法15ダメージ・通常攻撃20');break;
+ case 32:s.enemyHP=Math.max(0,s.enemyHP-(fault?1:15));say(fault?'魔法1ダメージ・通常攻撃20':'魔法15ダメージ・通常攻撃20');break;
  case 34:{let win=rand()<(fault?.15:.75);s.coins+=win?10:0;if(!win)hit(fault?20:3);say(win?'当たり！ 報酬10':'外れ：HPが減少');break;}
  case 39:if(fault){s.x=2;hit(100);say('手がかりのない即失敗トラップ')}else{s.x=2;say('危険を予告する表示：安全な扉を選択');s.goal=true;}break;
  case 41:s.npcX=2;s.npcZ=2;say(fault?'直線移動のみ：NPCが障害物に突進':'経路再探索を開始');break;
@@ -110,11 +116,14 @@ function update(dt){
  if(s.state==='SAVING')return;
  if(s.state==='RUNNING'&&id===67&&s.active&&s.tick-s.startTick>90){if(fault){s.x=-2;say('サーバーの位置へ巻き戻し');}else say('同期確定');s.active=false}
  let dx=(keys.has('ArrowRight')||keys.has('d')?1:0)-(keys.has('ArrowLeft')||keys.has('a')?1:0),dz=(keys.has('ArrowDown')||keys.has('s')?1:0)-(keys.has('ArrowUp')||keys.has('w')?1:0);
+ const [padX,padZ]=controls.read();
+ dx+=padX; dz+=padZ;
+ const length=Math.max(1,Math.hypot(dx,dz));
+ dx/=length; dz/=length;
  if(id===23&&fault&&s.cam){dx=-dx;dz=-dz;}
  let speed=id===62&&fault?3.4*s.targetFps/60:3.4;
- if(dx&&dz){dx/=Math.SQRT2;dz/=Math.SQRT2;}
  if(id===21&&fault){if((dx||dz)&&s.tick%12===0)s.queue.push({due:s.tick+120,x:dx*.65,z:dz*.65});dx=dz=0;}
- if(id===24&&s.active){s.vx*=Math.pow(fault?.985:.74,dt*60);s.vz*=Math.pow(fault?.985:.74,dt*60);}
+ if(id===24&&s.active&&!dx&&!dz){s.vx*=Math.pow(fault?.985:.74,dt*60);s.vz*=Math.pow(fault?.985:.74,dt*60);}
  else{s.vx=dx*speed;s.vz=dz*speed;}
  let oldX=s.x;s.x+=s.vx*dt;s.z+=s.vz*dt;
  if((id===12&&fault||id===13&&!fault)&&oldX<-.65&&s.x>-.65&&Math.abs(s.z)<4)s.x=-.65;
@@ -188,6 +197,7 @@ $('debug').addEventListener('click',()=>{debug=!debug;$('debug').classList.toggl
 if(id===32){let b=document.createElement('button');b.className='btn';b.textContent='通常攻撃';b.onclick=()=>{s.enemyHP=Math.max(0,s.enemyHP-20);say('通常攻撃20ダメージ：敵HP '+s.enemyHP);log('NORMAL_ATTACK')};$('action').after(b)}
 window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)&&e.code==='Space')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code)){e.preventDefault();if(e.code==='Space'){if(!e.repeat)action()}else keys.add(e.key.toLowerCase().length===1?e.key.toLowerCase():e.key)}});
 window.addEventListener('keyup',e=>{keys.delete(e.key);keys.delete(e.key.toLowerCase())});window.addEventListener('blur',()=>keys.clear());
-document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)});['pointerup','pointercancel','lostpointercapture'].forEach(k=>b.addEventListener(k,()=>keys.delete(b.dataset.key)))});
+window.addEventListener('pagehide',()=>keys.clear());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.clear()});
 reset();requestAnimationFrame(loop);
 })();

@@ -17,6 +17,40 @@ if(!app.dataset.case){
  const r=rows.find(x=>x.id===app.dataset.case);window.CURRENT_CASE=r;
  const i=rows.indexOf(r);
  const src=Object.keys(sourceLinks).filter(k=>r.source.includes(k)).map(k=>'<p><a href="'+sourceLinks[k][1]+'">'+sourceLinks[k][0]+' ↗</a></p>').join('');
- app.innerHTML=nav()+'<div class="wrap"><a class="back" href="'+root+'#catalog">← 標本一覧</a><div class="eyebrow">CASE '+r.id+' / '+r.kind+' / '+esc(cat[r.cat])+'</div><div class="case-head"><div><h1 class="case-title">'+esc(r.title)+'</h1><p>'+esc(r.trigger)+'</p></div><div class="case-nav">'+(i?'<a href="'+href(rows[i-1])+'">← 前</a>':'')+(i<rows.length-1?'<a href="'+href(rows[i+1])+'">次 →</a>':'')+'</div></div><div class="lab-layout"><div>'+ (r.play?'<section class="console"><div class="console-top"><span id="indicator"><i class="dot"></i>GAME INSTANCE</span><span id="engine">WEBGL / SIMULATOR</span></div><div class="screen"><canvas id="game" aria-label="ゲーム画面"></canvas><div class="hud" id="hud"></div><div class="msg" id="message">操作して現象を観測してください。</div><div class="overlay" id="overlay"></div></div><div class="external" id="external" role="status">外部監視：稼働中</div><div class="tools"><button class="btn primary" id="action">実験操作</button><button class="btn" id="fault">不具合 ON</button><button class="btn" id="reset">リセット</button><button class="btn" id="debug">判定表示</button></div><div class="pad"><button class="btn" data-key="ArrowLeft">←</button><button class="btn" data-key="ArrowUp">↑</button><button class="btn" data-key="ArrowDown">↓</button><button class="btn" data-key="ArrowRight">→</button><small>WASD / 矢印キーで移動・Spaceで実験操作</small></div></section>':'<div class="pending"><h2>実験モデル設計中</h2><p>症状・仮説・比較方法を台帳に収録済み。<br>体験可能な実験は一覧から絞り込めます。</p><a class="btn" href="'+root+'#catalog">実験一覧に戻る</a></div>')+'</div><aside class="side"><section class="side-card"><h2>再現手順</h2><p>'+esc(r.trigger)+'</p></section><section class="side-card"><h2>開発者視点 / 仮説</h2><p>'+esc(r.dev)+'</p></section>'+(r.play?'<section class="side-card"><h2>テレメトリ</h2><div class="telemetry"><div>FIXED TICK<b id="tick">0</b></div><div>RENDER FPS<b id="fps">—</b></div><div>STATE<b id="state">READY</b></div><div>SEED<b>42</b></div></div><div class="logs" id="logs" aria-label="操作ログ"></div></section>':'')+'<section class="side-card links"><h2>参照資料</h2>'+(src||'<p>独自の実験候補（直接対応する実作品例は未確認）。</p>')+'<p class="footnote">コミュニティ記録を抽象化した架空の再現。技術原因は仮説です。</p></section></aside></div>'+foot()+'</div>';
+const controller = `
+  <div class="control-deck">
+    <div class="move-surface">
+      <div id="stick" role="group" aria-label="移動スティック" aria-describedby="stickHelp">
+        <span aria-hidden="true" class="bearing"></span>
+        <span aria-hidden="true" id="stickKnob"></span>
+      </div>
+      <div id="padCross" role="group" aria-label="移動用十字ボタン" hidden>
+        <button data-key="ArrowUp" aria-label="上に移動">↑</button>
+        <button data-key="ArrowLeft" aria-label="左に移動">←</button>
+        <button data-key="ArrowRight" aria-label="右に移動">→</button>
+        <button data-key="ArrowDown" aria-label="下に移動">↓</button>
+      </div>
+    </div>
+    <div class="move-options">
+      <div class="mode-toggle" role="group" aria-label="移動方法">
+        <button id="modeStick" aria-controls="stick" aria-pressed="true">スティック</button>
+        <button id="modeCross" aria-controls="padCross" aria-pressed="false">十字ボタン</button>
+      </div>
+      <div class="move-hints">
+        <span id="stickHelp">倒す方向と深さで移動</span>
+        <span id="crossHelp">矢印を長押しして移動</span>
+        <small>WASD・矢印で移動 ／ Spaceで実験操作</small>
+      </div>
+    </div>
+    <div class="experiment-actions">
+      <button class="btn primary" id="action">実験操作</button>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="btn" id="fault">不具合 ON</button>
+    <button class="btn" id="reset">リセット</button>
+    <button class="btn" id="debug">判定表示</button>
+  </div>`;
+ app.innerHTML=nav()+'<div class="wrap"><a class="back" href="'+root+'#catalog">← 標本一覧</a><div class="eyebrow">CASE '+r.id+' / '+r.kind+' / '+esc(cat[r.cat])+'</div><div class="case-head"><div><h1 class="case-title">'+esc(r.title)+'</h1><p>'+esc(r.trigger)+'</p></div><div class="case-nav">'+(i?'<a href="'+href(rows[i-1])+'">← 前</a>':'')+(i<rows.length-1?'<a href="'+href(rows[i+1])+'">次 →</a>':'')+'</div></div><div class="lab-layout"><div>'+ (r.play?'<section class="console"><div class="console-top"><span id="indicator"><i class="dot"></i>GAME INSTANCE</span><span id="engine">WEBGL / SIMULATOR</span></div><div class="screen"><canvas id="game" aria-label="ゲーム画面"></canvas><div class="hud" id="hud"></div><div class="msg" id="message">操作して現象を観測してください。</div><div class="overlay" id="overlay"></div></div><div class="external" id="external" role="status">外部監視：稼働中</div>'+controller+'</section>':'<div class="pending"><h2>実験モデル設計中</h2><p>症状・仮説・比較方法を台帳に収録済み。<br>体験可能な実験は一覧から絞り込めます。</p><a class="btn" href="'+root+'#catalog">実験一覧に戻る</a></div>')+'</div><aside class="side"><section class="side-card"><h2>再現手順</h2><p>'+esc(r.trigger)+'</p></section><section class="side-card"><h2>開発者視点 / 仮説</h2><p>'+esc(r.dev)+'</p></section>'+(r.play?'<section class="side-card"><h2>テレメトリ</h2><div class="telemetry"><div>FIXED TICK<b id="tick">0</b></div><div>RENDER FPS<b id="fps">—</b></div><div>STATE<b id="state">READY</b></div><div>SEED<b>42</b></div></div><div class="logs" id="logs" aria-label="操作ログ"></div></section>':'')+'<section class="side-card links"><h2>参照資料</h2>'+(src||'<p>独自の実験候補（直接対応する実作品例は未確認）。</p>')+'<p class="footnote">コミュニティ記録を抽象化した架空の再現。技術原因は仮説です。</p></section></aside></div>'+foot()+'</div>';
 }
 })();
