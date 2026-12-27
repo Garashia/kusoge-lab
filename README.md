@@ -8,7 +8,7 @@
 
 ## 開発
 
-外部ライブラリ不要。HTML/CSS/JavaScript、ネイティブWebGL、WebGL非対応時の2Dフォールバック。
+外部ライブラリ不要。HTML/CSS/JavaScript、ネイティブWebGL、WebGL非対応時のCanvasソフトウェア3Dフォールバック。
 固定60Hzのシミュレーションと描画を分離。独立した監視表示で疑似停止を検出する。
 `python build.py` で台帳から一覧データと個別HTMLを生成する。
 

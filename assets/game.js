@@ -2,7 +2,7 @@
 'use strict';
 const r=window.CURRENT_CASE;if(!r||!r.play)return;
 const id=+r.id, $=x=>document.getElementById(x), canvas=$('game'), logBox=$('logs');
-let gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true}), ctx=null, drawCube, camera;
+let gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true}), ctx=null, drawCube, camera, flush=()=>{};
 const colors={floor:[.14,.23,.25],grid:[.21,.34,.35],wall:[.29,.47,.48],hero:[.75,1,.23],head:[.87,1,.51],danger:[1,.25,.25],npc:[.25,.72,1],gold:[1,.72,.17],dark:[.10,.15,.18],portal:[.2,.85,.65]};
 const normal=(v)=>{let n=Math.hypot(...v)||1;return v.map(x=>x/n)}, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 if(gl){
@@ -21,8 +21,18 @@ if(gl){
  drawCube=(x,y,z,w,h,d,col)=>{gl.uniform3f(u.center,x,y,z);gl.uniform3f(u.scale,w,h,d);gl.uniform3fv(u.col,col);gl.drawArrays(gl.TRIANGLES,0,36)};
  }catch(err){$('engine').textContent='WEBGL 初期化失敗';$('external').textContent='WebGLを初期化できません。別の端末でご覧ください。';console.error(err);return}
 }else{
- ctx=canvas.getContext('2d');$('engine').textContent='2D フォールバック';
- drawCube=(x,y,z,w,h,d,col)=>{let s=Math.min(canvas.width,canvas.height)/15;ctx.fillStyle='rgb('+col.map(n=>Math.round(n*255)).join(',')+')';ctx.fillRect(canvas.width/2+(x-w/2)*s,canvas.height/2+(z-d/2)*s-y*s*.2,w*s,d*s)};
+ ctx=canvas.getContext('2d');$('engine').textContent='CANVAS / SOFTWARE 3D';
+ let eye,right,up,forward,polygons=[];
+ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ camera=(e,target)=>{eye=e;forward=normal(target.map((x,i)=>x-e[i]));right=normal(cross(forward,[0,1,0]));up=cross(right,forward);polygons=[]};
+ const project=p=>{let d=p.map((x,i)=>x-eye[i]),z=dot(d,forward);if(z<=.12)return null;let f=canvas.height*.9/z;return [canvas.width/2+dot(d,right)*f,canvas.height/2-dot(d,up)*f,z]};
+ const faces=[[[0,1,2,3],[0,0,-1]],[[4,7,6,5],[0,0,1]],[[0,4,5,1],[0,-1,0]],[[3,2,6,7],[0,1,0]],[[0,3,7,4],[-1,0,0]],[[1,5,6,2],[1,0,0]]];
+ drawCube=(x,y,z,w,h,d,col)=>{
+  let corners=[[x-w/2,y-h/2,z-d/2],[x+w/2,y-h/2,z-d/2],[x+w/2,y+h/2,z-d/2],[x-w/2,y+h/2,z-d/2],[x-w/2,y-h/2,z+d/2],[x+w/2,y-h/2,z+d/2],[x+w/2,y+h/2,z+d/2],[x-w/2,y+h/2,z+d/2]];
+  for(const [idx,n] of faces){let mid=[0,1,2].map(i=>idx.reduce((sum,j)=>sum+corners[j][i],0)/4);if(dot(n,eye.map((v,i)=>v-mid[i]))<=0)continue;let points=idx.map(j=>project(corners[j]));if(points.some(p=>!p))continue;let mul=.63+.37*Math.max(0,dot(n,normal([-.5,1,.8]))),fill='rgb('+col.map(v=>Math.round(v*mul*255)).join(',')+')';let layer=(col===colors.floor?0:col===colors.grid?1:y<.075?2:3);polygons.push({points,depth:points.reduce((sum,p)=>sum+p[2],0)/4,fill,layer});}
+ };
+ flush=()=>{polygons.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);for(const f of polygons){ctx.fillStyle=f.fill;ctx.beginPath();ctx.moveTo(f.points[0][0],f.points[0][1]);for(const p of f.points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();}if(s.cam===2){ctx.fillStyle='#344f50';ctx.fillRect(0,0,canvas.width,canvas.height)}};
+
 }
 const label={1:'端末を起動',2:'ドアを開く',3:'処理を実行',4:'取得 → 保存 → 再開',5:'保存中に中断',6:'スイッチを押す',10:'パッチを適用',11:'床の継ぎ目へ移動',12:'出口へ進む',13:'高速で壁へ突進',14:'敵の攻撃を受ける',15:'近距離攻撃',17:'段差へ乗る',21:'移動入力を送る',22:'狭い通路へ入る',23:'視点を切替',24:'急停止',31:'敵を攻撃',32:'魔法を使う',34:'抽選する',39:'未知の扉を選ぶ',41:'障害物を設置',42:'護衛開始',44:'NPCを呼ぶ',45:'目的地へ行く',51:'メニューを切替',52:'回復メニューへ進む',59:'レースを完了',61:'描画負荷を切替',62:'FPSを切替',63:'スタッターを開始',67:'サーバー補正を受ける',71:'公開ビルドに切替',74:'処理順を入替',78:'例外経路をテスト'};
 $('action').textContent=label[id]||'実験操作';
@@ -39,7 +49,7 @@ function reset(){
  if(id===14){s.x=-3;s.z=1}
  if(id===39)s.x=-3;
  if(id===32)s.enemyHP=100;
- logBox.textContent='';clearOverlay();ext('稼働中');say('移動または「'+label[id]+'」で現象を観測。');$('fault').textContent='不具合 '+(fault?'ON':'OFF / 修正モデル');$('fault').classList.toggle('active',fault);lastFrame=0;log('RESET / fault='+fault);
+ logBox.textContent='';clearOverlay();ext('稼働中');say('移動または「'+label[id]+'」で現象を観測。');$('fault').textContent='不具合 '+(fault?'ON':'OFF / 修正モデル');$('fault').classList.toggle('active',fault);lastFrame=0;$('tick').textContent='0';$('state').textContent='READY';$('fps').textContent='—';log('RESET / fault='+fault);
 }
 function hit(n){s.hp=Math.max(0,s.hp-n);if(!s.hp){s.state='FAILED';ext('ゲーム内失敗（リセット可能）',true);}}
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -112,6 +122,7 @@ function update(dt){
  for(const q of s.queue.filter(q=>q.due<=s.tick)){s.x+=q.x;s.z+=q.z;log('INPUT APPLY')}
  s.queue=s.queue.filter(q=>q.due>s.tick);
  s.totalMoved+=Math.abs(s.x-oldX);
+ if(id===24&&fault&&s.active&&s.x>5){s.vy-=9.8*dt;s.y+=s.vy*dt;if(s.y < -4){hit(100);say('滑りすぎて足場の外に落下');}}
  s.x=Math.max(-6,Math.min(6,s.x));s.z=Math.max(-5,Math.min(5,s.z));
  if(id===11&&fault&&Math.abs(s.x)<.7&&Math.abs(s.z)<2){s.vy-=9.8*dt;s.y+=s.vy*dt;if(s.y< -5){s.y=-5;hit(100);say('床抜け：奈落へ落下')}}
  else if(id===17&&(s.y>0||s.vy>0)){s.vy-=9.8*dt;s.y=Math.max(0,s.y+s.vy*dt);if(!s.y)s.vy=0;}
@@ -127,7 +138,7 @@ function render(){
  if(s.frozen||s.state==='CRASHED')return;
  resize();
  if(gl){gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.042,.077,.088,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);camera(s.cam===2?[.3,.8,.08]:s.cam?[ -9,10,-13]:[9,10,13],[0,0,0]);}
- else{ctx.fillStyle='#0a171c';ctx.fillRect(0,0,canvas.width,canvas.height)}
+ else{ctx.fillStyle='#0a171c';ctx.fillRect(0,0,canvas.width,canvas.height);camera(s.cam?[ -9,10,-13]:[9,10,13],[0,0,0]);}
  const box=drawCube, c=colors;
  if(id===11&&fault){box(-3.5,-.23,0,6,.45,12,c.floor);box(3.5,-.23,0,6,.45,12,c.floor);box(0,-.23,4,1,.45,4,c.floor);box(0,-.23,-4,1,.45,4,c.floor)}
  else box(0,-.23,0,13,.45,12,c.floor);
@@ -157,7 +168,7 @@ function render(){
  if(id===67)box(-2,.04,2,1.2,.05,1.2,c.npc);
  if(id===24)box(5,.05,2,2,.1,2,c.danger);
  avatar(s.x,s.y,s.z,c.hero);
- if(debug){box(s.x,.035+s.y,s.z,1.15,.045,1.15,c.gold);}
+ if(debug){box(s.x,.035+s.y,s.z,1.15,.045,1.15,c.gold);} flush();
  $('hud').textContent='HP '+s.hp+'   /   ITEMS '+s.items+'\nX '+s.x.toFixed(1)+'  Z '+s.z.toFixed(1)+(id===62?'\nDIST '+s.totalMoved.toFixed(2):'')+(id===71&&s.goal&&fault?'\nDEBUG BUILD // CHEAT MENU':'');
  function avatar(x,y,z,col){box(x,y+.47,z,.66,.94,.66,col);box(x,y+1.18,z,.64,.51,.64,col);box(x-.16,y+1.21,z+.33,.09,.08,.04,c.dark);box(x+.16,y+1.21,z+.33,.09,.08,.04,c.dark);}
 }
